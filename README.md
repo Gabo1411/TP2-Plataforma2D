@@ -24,12 +24,14 @@ Un pequeño **Slime verde** se perdió en un bosque corrupto y debe encontrar el
 - La **Fresa Mágica** da **super salto durante 5 s** (el slime se vuelve rojo). Sirve para llegar a las plataformas altas con gotas secretas.
 - Llegá al **Árbol Madre** (en la Zona 3, se reaviva al vencer al Sapo) para ganar.
 
-## Mapa (nivel único, 3 zonas con nombre en pantalla)
+## Mapa (nivel único de ~460 metros, 3 zonas con nombre en pantalla)
 | Zona | Nombre | Contenido |
 |---|---|---|
 | 1 | Borde del Bosque | Inicio. Solo Hongos Enojados; enseña a moverse y saltar |
 | 2 | Bosque Corrupto | Desniveles, plataformas, Moscas Molestas (aparecen desde acá) y más Hongos |
 | 3 | Guarida del Sapo | Jefe final: **Sapo Corrupto** y el **Árbol Madre** |
+
+El nivel se arma con *secciones* reutilizables (pradera, escaleras, cadena de plataformas, valle, torre secreta, vuelo de moscas) en LevelBuilder.cs, así que su largo se ajusta fácil para acercarse a los ~5 minutos por partida. Tiene 21 Hongos, 16 Moscas, 246 Gotas y 4 Fresas Mágicas.
 
 El piso y las paredes son un **Tilemap con Tilemap Collider 2D** (más `CompositeCollider2D`); las plataformas flotantes son otro Tilemap atravesable desde abajo.
 

@@ -2,29 +2,37 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Construye el nivel único, dividido en 3 zonas:
-///   Zona 1 · Borde del Bosque (inicio, Hongos)  →  Zona 2 · Bosque Corrupto (Moscas, desniveles)  →  Zona 3 · Guarida del Sapo (jefe y Árbol Madre).
+/// Construye el nivel único, dividido en 3 zonas, a partir de "secciones" reutilizables
+/// (pradera, escaleras, cadena de plataformas, valle, torre secreta, vuelo de moscas):
+///   Zona 1 · Borde del Bosque (solo Hongos)  →  Zona 2 · Bosque Corrupto (Moscas y Hongos)  →  Zona 3 · Guarida del Sapo (jefe y Árbol Madre).
+/// Cada sección avanza un cursor horizontal (cursorX), así el largo del nivel es fácil de ajustar.
 /// </summary>
 public static class LevelBuilder
 {
-    private const float ArenaStart = 130f, ArenaEnd = 160f;
+    /// <summary>X donde empieza la Zona 3 (se calcula al construir el nivel).</summary>
+    public static int ArenaStart { get; private set; }
+    public static int Zone2Start { get; private set; }
 
-    private static Transform root;
-    private static int totalDrops;
-    private static readonly List<Vector3> terrainSegments = new List<Vector3>();
+    private const int ArenaLength = 30;
+
+    private static Transform root, enemies;
+    private static int totalDrops, cursorX;
+    private static readonly List<Vector3Int> segments = new List<Vector3Int>();   // x = inicio, y = fin, z = altura
+    private static readonly List<Vector3Int> platforms = new List<Vector3Int>();  // x = inicio, y = ancho, z = altura
 
     public static Player Build(Camera cam)
     {
         totalDrops = 0;
-        terrainSegments.Clear();
+        segments.Clear();
+        platforms.Clear();
         root = new GameObject("Nivel").transform;
+        enemies = new GameObject("Enemigos").transform;
+        enemies.SetParent(root);
 
         BuildBackground(cam);
+        BuildSections();
         BuildTerrain();
         PlaceDecor();
-        PlaceDrops();
-        PlaceStrawberries();
-        PlaceEnemies();
 
         var player = WorldFactory.CreatePlayer(new Vector2(2f, 0.1f), 3);
         GameManager.Instance.TotalDrops = totalDrops;
@@ -32,13 +40,13 @@ public static class LevelBuilder
         BuildBossZone();
 
         WorldFactory.CreateZoneTrigger(root, -0.5f, "ZONA 1 · BORDE DEL BOSQUE");
-        WorldFactory.CreateZoneTrigger(root, 60f, "ZONA 2 · BOSQUE CORRUPTO");
+        WorldFactory.CreateZoneTrigger(root, Zone2Start, "ZONA 2 · BOSQUE CORRUPTO");
 
         var follow = cam.GetComponent<CameraFollow>();
         if (follow == null) follow = cam.gameObject.AddComponent<CameraFollow>();
         follow.target = player.transform;
         follow.minX = 0f;
-        follow.maxX = 146f;
+        follow.maxX = ArenaStart + 16f;
         follow.minY = 3f;
         follow.maxY = 8f;
         follow.Snap();
@@ -81,49 +89,148 @@ public static class LevelBuilder
     }
 
     // ------------------------------------------------------------------
-    //  Terreno (Tilemap)
+    //  Plano del nivel: una lista de secciones
     // ------------------------------------------------------------------
-    private static void BuildTerrain()
+    private static void BuildSections()
     {
-        var t = new GameObject("Terreno").transform;
-        t.SetParent(root);
+        cursorX = -12;
 
-        // x = inicio, y = fin, z = altura de la superficie
-        var segments = new List<Vector3Int>
-        {
-            new Vector3Int(-12, 38, 0),
-            new Vector3Int(38, 46, 2),
-            new Vector3Int(46, 72, 0),
-            new Vector3Int(72, 80, 2),
-            new Vector3Int(80, 88, 4),
-            new Vector3Int(88, 100, 2),
-            new Vector3Int(100, (int)ArenaEnd, 0)
-        };
-        foreach (var s in segments) terrainSegments.Add(new Vector3(s.x, s.y, s.z));
+        // ===== ZONA 1 · Borde del Bosque (solo Hongos) =====
+        Meadow(46, mushrooms: 2, firstDropX: 5);                    // enseña a moverse y saltar
+        Stairs(6, new[] { 2, 4, 2 }, mushroomOnSteps: true);
+        Meadow(20, mushrooms: 2);
+        PlatformChain(34, mushrooms: 1, flies: 0, new[] { P(4, 4, 3), P(11, 3, 5), P(18, 4, 3), P(25, 3, 5) });
+        Valley(16, mushrooms: 2, flies: 0);
+        Meadow(14, mushrooms: 1);
+        Stairs(6, new[] { 2, 4, 2 }, mushroomOnSteps: true);
+        Meadow(16, mushrooms: 2);
+        Tower(22);                                                  // primera Fresa Mágica + gotas secretas
+        Meadow(8, mushrooms: 0);
 
-        // x = inicio, y = ancho, z = altura de la superficie (plataformas atravesables desde abajo)
-        var platforms = new List<Vector3Int>
-        {
-            new Vector3Int(20, 4, 3),
-            new Vector3Int(40, 3, 5),
-            new Vector3Int(51, 3, 7),
-            new Vector3Int(62, 3, 3),
-            new Vector3Int(67, 3, 5),
-            new Vector3Int(82, 3, 7),
-            new Vector3Int(94, 4, 9),     // solo se alcanza con la Fresa Mágica
-            new Vector3Int(108, 4, 3),
-            new Vector3Int(116, 3, 5),
-            new Vector3Int(123, 3, 3)
-        };
+        // ===== ZONA 2 · Bosque Corrupto (Moscas y Hongos) =====
+        Zone2Start = cursorX;
+        Meadow(24, mushrooms: 1, flies: 2);
+        Stairs(6, new[] { 3, 6, 3 }, mushroomOnSteps: false, fliesOnSteps: true);
+        Meadow(10, mushrooms: 0, flies: 1);
+        FlyGauntlet(28);
+        Valley(20, mushrooms: 1, flies: 1);
+        PlatformChain(40, mushrooms: 0, flies: 3, new[] { P(4, 4, 3), P(11, 3, 5), P(17, 3, 7), P(23, 3, 5), P(29, 4, 3) });
+        Tower(24);
+        Meadow(24, mushrooms: 1, flies: 2);
+        Valley(16, mushrooms: 2, flies: 1);
+        Meadow(30, mushrooms: 2, flies: 2);
+        WorldFactory.CreateStrawberry(root, new Vector2(cursorX - 6f, 0.9f));   // antes del jefe
 
-        WorldFactory.CreateTerrain(t, segments, platforms);
-        WorldFactory.CreateWall(t, "LimiteIzquierdo", -12.5f, 1f, -8f, 24f, false);
-        WorldFactory.CreateWall(t, "ParedFinal", ArenaEnd + 0.5f, 1f, -8f, 24f, true);
+        // ===== ZONA 3 · Guarida del Sapo =====
+        ArenaStart = cursorX;
+        Seg(ArenaStart, ArenaStart + ArenaLength, 0);
+        DropRow(ArenaStart + 4f, ArenaStart + 12f, 1f, 5);
     }
 
-    // ------------------------------------------------------------------
-    //  Gotas de Rocío y Fresas Mágicas
-    // ------------------------------------------------------------------
+    private static Vector3Int P(int dx, int width, int height) => new Vector3Int(dx, width, height);
+
+    private static void Seg(int x0, int x1, int top) => segments.Add(new Vector3Int(x0, x1, top));
+
+    // ---------- Secciones ----------
+    private static void Meadow(int length, int mushrooms, int flies = 0, int firstDropX = int.MinValue)
+    {
+        int x0 = cursorX, x1 = cursorX + length;
+        Seg(x0, x1, 0);
+        int d0 = firstDropX == int.MinValue ? x0 + 3 : firstDropX;
+        DropArc(d0, x1 - 3f, 0.9f, 2.4f, Mathf.Max(3, (int)((x1 - 3 - d0) / 1.3f)));
+        SpreadMushrooms(x0, x1, 0, mushrooms);
+        SpreadFlies(x0, x1, 3.6f, flies);
+        cursorX = x1;
+    }
+
+    private static void Stairs(int stepWidth, int[] tops, bool mushroomOnSteps, bool fliesOnSteps = false)
+    {
+        for (int i = 0; i < tops.Length; i++)
+        {
+            int x0 = cursorX + i * stepWidth, x1 = x0 + stepWidth, top = tops[i];
+            Seg(x0, x1, top);
+            DropRow(x0 + 1f, x1 - 1f, top + 1.2f, stepWidth - 1);
+            if (mushroomOnSteps && i % 2 == 1) SpreadMushrooms(x0, x1, top, 1);
+            if (fliesOnSteps && i == 1) WorldFactory.CreateFly(enemies, new Vector2((x0 + x1) / 2f, top + 3.8f), 1.4f);
+        }
+        cursorX += stepWidth * tops.Length;
+    }
+
+    private static void PlatformChain(int length, int mushrooms, int flies, Vector3Int[] chain)
+    {
+        int x0 = cursorX, x1 = cursorX + length;
+        Seg(x0, x1, 0);
+        int highest = 0;
+        foreach (var c in chain)
+        {
+            platforms.Add(new Vector3Int(x0 + c.x, c.y, c.z));
+            DropRow(x0 + c.x + 0.5f, x0 + c.x + c.y - 0.5f, c.z + 1.2f, c.y);
+            highest = Mathf.Max(highest, c.z);
+        }
+        DropRow(x0 + 2f, x1 - 2f, 1f, Mathf.Max(4, length / 4));
+        SpreadMushrooms(x0, x1, 0, mushrooms);
+        SpreadFlies(x0, x1, highest + 2.4f, flies);
+        cursorX = x1;
+    }
+
+    private static void Valley(int length, int mushrooms, int flies)
+    {
+        int x0 = cursorX, x1 = cursorX + length;
+        Seg(x0, x1, -2);
+        DropRow(x0 + 3f, x1 - 3f, -0.8f, length / 3);
+        SpreadMushrooms(x0, x1, -2, mushrooms);
+        SpreadFlies(x0, x1, 1.6f, flies);
+        cursorX = x1;
+    }
+
+    /// <summary>Fresa Mágica al inicio y una plataforma alta (8 de altura) que solo se alcanza con el super salto.</summary>
+    private static void Tower(int length)
+    {
+        int x0 = cursorX, x1 = cursorX + length;
+        Seg(x0, x1, 0);
+        WorldFactory.CreateStrawberry(root, new Vector2(x0 + 2.5f, 0.9f));
+        platforms.Add(new Vector3Int(x0 + 9, 4, 8));
+        DropRow(x0 + 9.5f, x0 + 12.5f, 9.2f, 4);
+        DropRow(x0 + 9.5f, x0 + 12.5f, 10.4f, 4);
+        DropArc(x0 + 14f, x1 - 2f, 0.9f, 2.2f, 5);
+        if (length >= 20) SpreadMushrooms(x0 + 14, x1, 0, 1);
+        cursorX = x1;
+    }
+
+    private static void FlyGauntlet(int length)
+    {
+        int x0 = cursorX, x1 = cursorX + length;
+        Seg(x0, x1, 0);
+        for (int i = 0; i < 3; i++)
+        {
+            float cx = x0 + 5f + i * ((length - 10f) / 2f);
+            WorldFactory.CreateFly(enemies, new Vector2(cx, 3.6f), 1.6f);
+            DropArc(cx - 4f, cx - 1f, 0.9f, 2.0f, 3);
+        }
+        DropRow(x1 - 5f, x1 - 2f, 1f, 3);
+        cursorX = x1;
+    }
+
+    // ---------- Enemigos y gotas ----------
+    private static void SpreadMushrooms(int x0, int x1, int top, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float center = x0 + (i + 0.5f) * (x1 - x0) / count;
+            float left = Mathf.Max(x0 + 1.5f, center - 3f), right = Mathf.Min(x1 - 1.5f, center + 3f);
+            WorldFactory.CreateMushroom(enemies, new Vector2((left + right) / 2f, top), left, right);
+        }
+    }
+
+    private static void SpreadFlies(int x0, int x1, float y, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float center = x0 + (i + 0.5f) * (x1 - x0) / count;
+            WorldFactory.CreateFly(enemies, new Vector2(center, y), 1.5f);
+        }
+    }
+
     private static void Drop(float x, float y)
     {
         WorldFactory.CreateDewDrop(root, new Vector2(x, y));
@@ -144,81 +251,25 @@ public static class LevelBuilder
         }
     }
 
-    private static void PlaceDrops()
+    // ------------------------------------------------------------------
+    //  Terreno (Tilemap) y zona del jefe
+    // ------------------------------------------------------------------
+    private static void BuildTerrain()
     {
-        // Zona 1
-        DropRow(5f, 10f, 1f, 6);
-        DropArc(12f, 20f, 0.9f, 2.4f, 7);
-        DropRow(20.6f, 23.4f, 4.2f, 4);
-        DropArc(26f, 34f, 0.9f, 2.6f, 6);
-        DropRow(39.5f, 43.5f, 6.2f, 4);
-        DropRow(39f, 45f, 3.2f, 5);
-        DropRow(52f, 55f, 8.2f, 4);       // secreto: requiere super salto
-        DropRow(48f, 58f, 1f, 8);
-        // Zona 2
-        DropRow(62.5f, 64.5f, 4.2f, 3);
-        DropRow(67.5f, 69.5f, 6.2f, 3);
-        DropArc(64f, 71f, 0.9f, 2.8f, 6);
-        DropRow(73f, 79f, 3.2f, 5);
-        DropRow(81f, 87f, 5.2f, 5);
-        DropRow(82.5f, 84.5f, 8.2f, 3);
-        DropRow(94.5f, 97.5f, 10.2f, 4);  // secreto: requiere super salto
-        DropRow(89f, 99f, 3.2f, 6);
-        DropArc(101f, 111f, 0.9f, 2.6f, 7);
-        DropRow(108.5f, 111.5f, 4.2f, 4);
-        DropRow(116.5f, 118.5f, 6.2f, 3);
-        DropRow(123.5f, 125.5f, 4.2f, 3);
-        DropRow(112f, 128f, 1f, 8);
-        // Zona 3
-        DropRow(135f, 143f, 1f, 5);
+        var t = new GameObject("Terreno").transform;
+        t.SetParent(root);
+        WorldFactory.CreateTerrain(t, segments, platforms);
+        WorldFactory.CreateWall(t, "LimiteIzquierdo", -12.5f, 1f, -8f, 24f, false);
+        WorldFactory.CreateWall(t, "ParedFinal", ArenaStart + ArenaLength + 0.5f, 1f, -8f, 24f, true);
     }
 
-    private static void PlaceStrawberries()
-    {
-        WorldFactory.CreateStrawberry(root, new Vector2(47f, 0.9f));    // enseña el super salto antes de la plataforma alta
-        WorldFactory.CreateStrawberry(root, new Vector2(91f, 3.1f));    // para llegar a la plataforma secreta
-        WorldFactory.CreateStrawberry(root, new Vector2(128f, 0.9f));   // antes del jefe
-    }
-
-    // ------------------------------------------------------------------
-    //  Enemigos
-    // ------------------------------------------------------------------
-    private static void PlaceEnemies()
-    {
-        var e = new GameObject("Enemigos").transform;
-        e.SetParent(root);
-
-        // Hongos Enojados (patrullan entre dos puntos fijos)
-        WorldFactory.CreateMushroom(e, new Vector2(14f, 0f), 8f, 20f);
-        WorldFactory.CreateMushroom(e, new Vector2(30f, 0f), 24f, 36f);
-        WorldFactory.CreateMushroom(e, new Vector2(52f, 0f), 48f, 58f);
-        WorldFactory.CreateMushroom(e, new Vector2(66f, 0f), 62f, 71f);
-        WorldFactory.CreateMushroom(e, new Vector2(76f, 2f), 73.5f, 79f);
-        WorldFactory.CreateMushroom(e, new Vector2(84f, 4f), 81f, 87f);
-        WorldFactory.CreateMushroom(e, new Vector2(94f, 2f), 89f, 99f);
-        WorldFactory.CreateMushroom(e, new Vector2(106f, 0f), 101f, 111f);
-        WorldFactory.CreateMushroom(e, new Vector2(120f, 0f), 114f, 127f);
-
-        // Moscas Molestas (vuelan en círculos)
-        // (la Zona 1 solo tiene Hongos; las Moscas aparecen desde la Zona 2)
-        WorldFactory.CreateFly(e, new Vector2(70f, 4.2f), 1.6f);
-        WorldFactory.CreateFly(e, new Vector2(78f, 5.4f), 1.4f);
-        WorldFactory.CreateFly(e, new Vector2(91f, 5.2f), 1.6f);
-        WorldFactory.CreateFly(e, new Vector2(101.5f, 3.4f), 1.4f);
-        WorldFactory.CreateFly(e, new Vector2(112f, 3.6f), 1.6f);
-        WorldFactory.CreateFly(e, new Vector2(121f, 4.6f), 1.6f);
-        WorldFactory.CreateFly(e, new Vector2(126.5f, 6.2f), 1.4f);
-    }
-
-    // ------------------------------------------------------------------
-    //  Zona 3: Guarida del Sapo
-    // ------------------------------------------------------------------
     private static void BuildBossZone()
     {
-        var gate = WorldFactory.CreateWall(root, "PuertaGuarida", 132.6f, 1.6f, -8f, 16f, true);
-        var boss = WorldFactory.CreateToad(root, new Vector2(147f, 0f), 137f, 150f);
-        var tree = WorldFactory.CreateMotherTree(root, 153.5f, 0f);
-        WorldFactory.CreateArena(root, boss, tree, gate, 135.5f, 145f, "ZONA 3 · GUARIDA DEL SAPO");
+        float a = ArenaStart;
+        var gate = WorldFactory.CreateWall(root, "PuertaGuarida", a + 2.6f, 1.6f, -8f, 16f, true);
+        var boss = WorldFactory.CreateToad(root, new Vector2(a + 17f, 0f), a + 7f, a + 20f);
+        var tree = WorldFactory.CreateMotherTree(root, a + 23.5f, 0f);
+        WorldFactory.CreateArena(root, boss, tree, gate, a + 5.5f, a + 15f, "ZONA 3 · GUARIDA DEL SAPO");
     }
 
     // ------------------------------------------------------------------
@@ -230,15 +281,15 @@ public static class LevelBuilder
         var d = new GameObject("Decoracion").transform;
         d.SetParent(root);
 
-        foreach (var seg in terrainSegments)
+        foreach (var seg in segments)
         {
             float x = seg.x + 1f;
             while (x < seg.y - 1f)
             {
                 x += 1.6f + (float)rnd.NextDouble() * 3.4f;
                 if (x > seg.y - 0.8f) break;
-                if (x > ArenaStart && x < ArenaEnd - 8f && rnd.NextDouble() < 0.6) continue;
-                if (x > 151f && x < 156f) continue;   // lugar del Árbol Madre
+                if (x > ArenaStart && x < ArenaStart + ArenaLength - 8f && rnd.NextDouble() < 0.6) continue;
+                if (x > ArenaStart + 21f && x < ArenaStart + 26f) continue;   // lugar del Árbol Madre
 
                 double r = rnd.NextDouble();
                 var pos = new Vector2(x, seg.z - 0.02f);
