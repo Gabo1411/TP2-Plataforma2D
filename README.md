@@ -5,6 +5,12 @@ Un pequeño **Slime verde** se perdió en un bosque corrupto y debe encontrar el
 
 **Todos los gráficos y sonidos se generan por código** (no hay imágenes ni audios importados): el pixel art se dibuja en un lienzo en memoria (`PixelCanvas`) y los efectos de sonido se sintetizan con ondas.
 
+## Sprite sheets
+Los dibujos generados por código, exportados a imágenes (se regeneran con el menú **TP2 ▸ Exportar sprite sheets**):
+[jugador](SpriteSheets/jugador.png) · [enemigos](SpriteSheets/enemigos.png) · [objetos](SpriteSheets/objetos.png) · [terreno](SpriteSheets/terreno.png) · [decoración](SpriteSheets/decoracion.png) · [fondos](SpriteSheets/fondos.png)
+
+![Enemigos](SpriteSheets/enemigos.png)
+
 ## Cómo abrirlo
 1. Abre la carpeta con **Unity Hub** (Unity 2022.3).
 2. Abre la escena `Assets/Scenes/Nivel1.unity` (si no existe se crea sola, o con el menú **TP2 ▸ Crear escena del juego**).
@@ -70,10 +76,10 @@ Assets/
     Player/               Player (el Slime)
     Enemies/              EnemyBase (abstracta), AngryMushroom, AnnoyingFly, ToadBoss
     Items/                Collectible, DewDrop, PowerUp, MagicStrawberry, LifeBerry
-    World/                LevelBuilder, WorldFactory, Interactables, Hazards, CameraFollow, Ambience
+    World/                LevelBuilder, WorldFactory, Interactables, Hazards, CrystalBarrier, CameraFollow, Ambience
     Generation/           PixelCanvas, PixelFont, SpriteLibrary (dibujos), SoundFx (audio), FX (efectos)
     UI/                   Hud, Screens (menús), UiKit
-    Editor/               ProjectSetup (crea la escena)
+    Editor/               ProjectSetup (crea la escena), SpriteSheetExporter
 ```
 
 ## Flujo del juego

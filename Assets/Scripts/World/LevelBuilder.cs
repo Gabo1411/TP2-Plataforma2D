@@ -182,7 +182,6 @@ public static class LevelBuilder
         Mushroom(a + 19, a + 22, 0);
 
         a = Ground(10, 0);                                      // seta saltarina y pared
-        SignAt(a + 3, 0, "LA SETA AZUL\nTE LANZA MUY ALTO");
         Bounce(a + 8f, 0);
         DropColumn(a + 8f, 2.6f, 6.6f, 4);
         a = Ground(16, 5);
@@ -200,7 +199,6 @@ public static class LevelBuilder
         DropArc(a + 1.5f, a + 11.5f, 2.0f, 0.9f, 7);
 
         a = Ground(32, 0);
-        SignAt(a + 2, 0, "¡BIEN CRUZADO!");
         Fly(a + 9, 2.4f, 1.4f);
         Platform(a + 13, 4, 3);
         Platform(a + 20, 4, 4);
@@ -229,7 +227,6 @@ public static class LevelBuilder
         a = Ground(16, 0);
         Mushroom(a + 4, a + 12, 0);
         Fly(a + 11, 3.0f, 1.3f);
-        SignAt(a + 14, 0, "OTRA SETA AZUL:\n¡ARRIBA!");
 
         a = Ground(9, 0);                                       // torre de setas
         Bounce(a + 6f, 0);
@@ -266,7 +263,6 @@ public static class LevelBuilder
 
         a = Ground(20, 0);                                      // descanso antes del jefe
         WorldFactory.CreateLifeBerry(items, new Vector2(a + 5f, 0.9f));
-        SignAt(a + 12, 0, "EL SAPO CORRUPTO ESPERA.\n¡PÍSALO 3 VECES!");
         DropRow(a + 14, a + 19, 0.8f, 4);
     }
 
