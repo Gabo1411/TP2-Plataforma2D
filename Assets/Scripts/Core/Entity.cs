@@ -38,6 +38,8 @@ public abstract class Entity : MonoBehaviour, IDamageable
         Renderer = renderer;
     }
 
+    public bool TakeDamage(int amount) => TakeDamage(amount, transform.position);
+
     public bool TakeDamage(int amount, Vector2 hitSource)
     {
         if (!IsAlive || amount <= 0 || IsInvulnerable) return false;

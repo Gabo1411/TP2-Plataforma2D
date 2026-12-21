@@ -36,10 +36,22 @@ public class GameManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    /// <summary>Segundos que faltan para reiniciar solo el nivel tras perder (0 si no se perdió).</summary>
+    public float AutoRestartIn => State == GameState.Lost ? Mathf.Max(0f, AutoRestartDelay - lostTimer) : 0f;
+
+    private const float AutoRestartDelay = 6f;
+    private float lostTimer;
+
     private void Update()
     {
         if (State == GameState.Playing) ElapsedTime += Time.deltaTime;
         else if (GameInput.RestartPressed) Restart();
+        else if (State == GameState.Lost)
+        {
+            // Si la vida llegó a 0 el nivel se reinicia (solo, o antes con R / el botón).
+            lostTimer += Time.deltaTime;
+            if (lostTimer >= AutoRestartDelay) Restart();
+        }
     }
 
     public void AddDrop()

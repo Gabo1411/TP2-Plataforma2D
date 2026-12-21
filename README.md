@@ -18,7 +18,7 @@ Un pequeño **Slime verde** se perdió en un bosque corrupto y debe encontrar el
 | Reiniciar nivel (en Perdiste / Victoria) | `R`, `Enter` o el botón en pantalla |
 
 ## Cómo se juega
-- Tenés **3 corazones**. Si chocás con un enemigo perdés uno; con 0 aparece **"Perdiste"** y podés reiniciar el nivel.
+- Tenés **3 corazones**. Si chocás con un enemigo perdés uno; con 0 aparece **"Perdiste"** y el nivel se **reinicia solo a los 6 segundos** (o antes con `R`, `Enter` o el botón).
 - **Saltá sobre los enemigos** para vencerlos: los comunes mueren de **1 golpe**; el **Sapo Corrupto** necesita **3**.
 - Juntá **Gotas de Rocío**: el puntaje es la cantidad de gotas recolectadas.
 - La **Fresa Mágica** da **super salto durante 5 s** (el slime se vuelve rojo). Sirve para llegar a las plataformas altas con gotas secretas.
@@ -27,8 +27,8 @@ Un pequeño **Slime verde** se perdió en un bosque corrupto y debe encontrar el
 ## Mapa (nivel único, 3 zonas con nombre en pantalla)
 | Zona | Nombre | Contenido |
 |---|---|---|
-| 1 | Borde del Bosque | Inicio. Hongos Enojados, enseña a moverse y saltar |
-| 2 | Bosque Corrupto | Desniveles, plataformas, Moscas Molestas y más Hongos |
+| 1 | Borde del Bosque | Inicio. Solo Hongos Enojados; enseña a moverse y saltar |
+| 2 | Bosque Corrupto | Desniveles, plataformas, Moscas Molestas (aparecen desde acá) y más Hongos |
 | 3 | Guarida del Sapo | Jefe final: **Sapo Corrupto** y el **Árbol Madre** |
 
 El piso y las paredes son un **Tilemap con Tilemap Collider 2D** (más `CompositeCollider2D`); las plataformas flotantes son otro Tilemap atravesable desde abajo.
@@ -39,7 +39,7 @@ El piso y las paredes son un **Tilemap con Tilemap Collider 2D** (más `Composit
 | Concepto | Ejemplo en el código |
 |---|---|
 | **Clases y objetos** | `Player`, `AngryMushroom`, `AnnoyingFly`, `ToadBoss`, `DewDrop`, `MagicStrawberry`, `GameManager`… |
-| **Métodos con parámetros y retorno** | `Entity.TakeDamage(int amount, Vector2 hitSource) : bool`, `WorldFactory.CreateMushroom(parent, pos, left, right) : AngryMushroom` |
+| **Métodos con parámetros y retorno** | `Entity.TakeDamage(int amount) : bool` (y la sobrecarga con `Vector2 hitSource` para el retroceso), `WorldFactory.CreateMushroom(parent, pos, left, right) : AngryMushroom` |
 | **Encapsulamiento** | La vida es `private` en `Entity` y solo cambia con `TakeDamage`/`Heal`; `GameManager.Score` tiene `private set`; el `Player` expone solo propiedades de lectura (`SuperJumpTimeLeft`, `IsDead`…) |
 | **Abstracción** | Clases abstractas `Entity`, **`EnemyBase`**, `Collectible`, `PowerUp` con miembros `abstract` (`Behave`, `OnDeath`, `OnCollected`, `Apply`) |
 | **Herencia** | `Entity → Player` · `Entity → EnemyBase → AngryMushroom / AnnoyingFly / ToadBoss` · `Collectible → DewDrop` · `Collectible → PowerUp → MagicStrawberry` |

@@ -13,7 +13,11 @@ public interface IDamageable
     bool IsAlive { get; }
     Faction Faction { get; }
 
+    /// <summary>Recibe daño (el origen del golpe se toma de la propia posición).</summary>
     /// <returns>true si el daño fue aplicado.</returns>
+    bool TakeDamage(int amount);
+
+    /// <summary>Recibe daño indicando de dónde viene el golpe (para el retroceso).</summary>
     bool TakeDamage(int amount, Vector2 hitSource);
     void Heal(int amount);
 }

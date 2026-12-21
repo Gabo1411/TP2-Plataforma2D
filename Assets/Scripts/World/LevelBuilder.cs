@@ -200,14 +200,14 @@ public static class LevelBuilder
         WorldFactory.CreateMushroom(e, new Vector2(120f, 0f), 114f, 127f);
 
         // Moscas Molestas (vuelan en círculos)
-        WorldFactory.CreateFly(e, new Vector2(26f, 3.6f), 1.6f);
-        WorldFactory.CreateFly(e, new Vector2(44f, 5.6f), 1.4f);
-        WorldFactory.CreateFly(e, new Vector2(56f, 3.6f), 1.6f);
+        // (la Zona 1 solo tiene Hongos; las Moscas aparecen desde la Zona 2)
         WorldFactory.CreateFly(e, new Vector2(70f, 4.2f), 1.6f);
         WorldFactory.CreateFly(e, new Vector2(78f, 5.4f), 1.4f);
         WorldFactory.CreateFly(e, new Vector2(91f, 5.2f), 1.6f);
+        WorldFactory.CreateFly(e, new Vector2(101.5f, 3.4f), 1.4f);
         WorldFactory.CreateFly(e, new Vector2(112f, 3.6f), 1.6f);
         WorldFactory.CreateFly(e, new Vector2(121f, 4.6f), 1.6f);
+        WorldFactory.CreateFly(e, new Vector2(126.5f, 6.2f), 1.4f);
     }
 
     // ------------------------------------------------------------------

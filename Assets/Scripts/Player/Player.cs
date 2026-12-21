@@ -241,7 +241,7 @@ public class Player : Entity
 
         if (falling && fromAbove && enemy.Stompable)
         {
-            enemy.TakeDamage(1, transform.position);   // 1 golpe: los comunes mueren, el jefe necesita 3
+            enemy.TakeDamage(1);   // 1 golpe: los comunes mueren, el jefe necesita 3
             Bounce(stompBounce);
             SoundFx.Play(SoundId.Stomp);
             FX.Dust(new Vector2(transform.position.x, box.bounds.min.y));

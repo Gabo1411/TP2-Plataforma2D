@@ -158,6 +158,19 @@ public class Hud : MonoBehaviour
         }
 
         if (!endShown && gm.State != GameState.Playing) ShowEnd(gm);
+
+        if (endShown && gm.State == GameState.Lost)
+        {
+            int secsLeft = Mathf.CeilToInt(gm.AutoRestartIn);
+            subText.text = "Gotas recolectadas: " + gm.Score + "     Tiempo: " + TimeText(gm.ElapsedTime) +
+                           "\nEl nivel se reinicia en " + secsLeft + "...";
+        }
+    }
+
+    private static string TimeText(float seconds)
+    {
+        int s = Mathf.FloorToInt(seconds);
+        return (s / 60) + ":" + (s % 60).ToString("00");
     }
 
     private void ShowEnd(GameManager gm)
