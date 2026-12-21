@@ -234,6 +234,60 @@ public static partial class SpriteLibrary
         return c.ToSprite(32f, Bottom);
     }
 
+    /// <summary>Púa de cristal del Sapo (barrera de la guarida). El pivote queda al ras del suelo.</summary>
+    public static Sprite CrystalSpike(int height, int lean, int width) =>
+        One($"spike_{height}_{lean}_{width}", () => BuildCrystalSpike(height, lean, width));
+
+    /// <summary>Tierra rota con puntas asomando, de donde brota la barrera.</summary>
+    public static Sprite CrystalRubble => One("rubble", BuildCrystalRubble);
+
+    private static Sprite BuildCrystalSpike(int height, int lean, int width)
+    {
+        const int w = 68, root = 24;                 // "root" = parte que queda bajo tierra
+        var c = new PixelCanvas(w, height + root + 3);
+        Color32[] crystal = { K(58, 20, 92), K(104, 36, 142), K(158, 62, 196), K(208, 112, 232), K(246, 188, 255) };
+        var from = new Vector2(w / 2f, 0f);
+        var tip = new Vector2(w / 2f + lean, root + height);
+        DrawCrystal(c, crystal, from, tip, width);
+
+        // facetas y destellos para que no se vea liso
+        var dir = tip - from;
+        var side = new Vector2(-dir.y, dir.x).normalized * width;
+        for (float k = 0.24f; k < 0.8f; k += 0.19f)
+        {
+            var p = from + dir * k;
+            c.Stroke(p, p + side * 0.6f + dir.normalized * 7f, 1f, 1f, crystal[4]);
+            c.Stroke(p + dir * 0.07f, p + dir * 0.07f - side * 0.6f + dir.normalized * 6f, 1f, 1f, crystal[2]);
+        }
+        var glint = from + dir * 0.82f + side * 0.3f;
+        c.Rect((int)glint.x, (int)glint.y, 2, 3, White);
+
+        // esquirlas en la base
+        DrawCrystal(c, crystal, new Vector2(w / 2f - 7, root - 8), new Vector2(w / 2f - 19, root + height * 0.2f), 5f);
+        DrawCrystal(c, crystal, new Vector2(w / 2f + 7, root - 8), new Vector2(w / 2f + 18, root + height * 0.14f), 5f);
+        c.Outline(Ink);
+        return c.ToSprite(32f, new Vector2(0.5f, root / (float)c.Height));
+    }
+
+    private static Sprite BuildCrystalRubble()
+    {
+        var c = new PixelCanvas(92, 24);
+        Color32[] crystal = { K(58, 20, 92), K(104, 36, 142), K(158, 62, 196), K(208, 112, 232), K(246, 188, 255) };
+        var rock = K(62, 54, 80); var rockLight = K(98, 86, 120);
+        DrawCrystal(c, crystal, new Vector2(34, 2), new Vector2(28, 19), 3.5f);
+        DrawCrystal(c, crystal, new Vector2(60, 2), new Vector2(66, 14), 3f);
+        for (int i = 0; i < 13; i++)
+        {
+            float x = 9 + i * 6.1f;
+            float r = 3.5f + Hash(i, 71) * 3.5f;
+            c.Ellipse(x, 2f + Hash(i, 72) * 2f, r, r * 0.65f, rock);
+            c.Ellipse(x - 1f, 3.5f + Hash(i, 72) * 2f, r * 0.45f, r * 0.25f, rockLight);
+        }
+        for (int i = 0; i < 6; i++) c.Set(14 + i * 13, 4 + (int)(Hash(i, 73) * 4f), crystal[3]);
+        c.Outline(Ink);
+        return c.ToSprite(32f, Bottom);
+    }
+
     private static Sprite BuildReeds()
     {
         var c = new PixelCanvas(36, 56);

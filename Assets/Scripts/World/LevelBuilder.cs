@@ -42,8 +42,8 @@ public static class LevelBuilder
 
         WorldFactory.CreateTerrain(Group("Terreno"), heights, platforms, ZoneAt);
         foreach (var gap in gaps) WorldFactory.CreateWater(props, gap.x, gap.y, gap.z - 0.45f);
-        WorldFactory.CreateWall(props, "LimiteIzquierdo", LevelStart + 2.5f, 1f, -8f, 24f, false);
-        WorldFactory.CreateWall(props, "ParedFinal", ArenaStart + ArenaLength + 0.5f, 1f, -8f, 24f, false);
+        WorldFactory.CreateWall(props, "LimiteIzquierdo", LevelStart + 2.5f, 1f, -8f, 24f);
+        WorldFactory.CreateWall(props, "ParedFinal", ArenaStart + ArenaLength + 0.5f, 1f, -8f, 24f);
         PlaceDecor();
 
         var player = WorldFactory.CreatePlayer(new Vector2(-3f, 0.05f), 3);
@@ -283,7 +283,7 @@ public static class LevelBuilder
     private static void BuildBossFight()
     {
         float a = ArenaStart;
-        var gate = WorldFactory.CreateWall(props, "PuertaGuarida", a + 7.4f, 1f, -1f, 14f, true);
+        var gate = WorldFactory.CreateCrystalBarrier(props, new Vector2(a + 7.8f, 0f));
         var boss = WorldFactory.CreateToad(props, new Vector2(a + 19f, 0f), a + 10f, a + 24f);
         var tree = WorldFactory.CreateMotherTree(props, a + 23.5f, 0f);
         WorldFactory.CreateArena(props, boss, tree, gate, a + 10.5f, a + 17f, "ZONA 3 · GUARIDA DEL SAPO");

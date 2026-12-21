@@ -79,19 +79,18 @@ public class BossArena : MonoBehaviour
 {
     private ToadBoss boss;
     private MotherTree tree;
-    private GameObject gate;
+    private CrystalBarrier gate;
     private float cameraX;
     private string zoneName;
     private bool started;
 
-    public void Init(ToadBoss b, MotherTree t, GameObject gateObject, float lockCameraX, string name)
+    public void Init(ToadBoss b, MotherTree t, CrystalBarrier barrier, float lockCameraX, string name)
     {
         boss = b;
         tree = t;
-        gate = gateObject;
+        gate = barrier;
         cameraX = lockCameraX;
         zoneName = name;
-        gate.SetActive(false);
         boss.Died += OnBossDied;
     }
 
@@ -99,9 +98,7 @@ public class BossArena : MonoBehaviour
     {
         if (started) return;
         started = true;
-        gate.SetActive(true);
-        SoundFx.Play(SoundId.Gate);
-        FX.Dust(gate.transform.position + Vector3.down * 3f, 14);
+        gate.Raise();
         if (CameraFollow.Instance != null) CameraFollow.Instance.LockX(cameraX);
         boss.Activate();
         if (Hud.Instance != null)
@@ -113,8 +110,7 @@ public class BossArena : MonoBehaviour
 
     private void OnBossDied(Entity e)
     {
-        gate.SetActive(false);
-        SoundFx.Play(SoundId.Gate);
+        gate.Lower();
         tree.Unlock();
         if (CameraFollow.Instance != null) CameraFollow.Instance.Unlock();
     }

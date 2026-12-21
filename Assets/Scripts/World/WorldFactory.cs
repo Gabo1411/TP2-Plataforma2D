@@ -95,24 +95,26 @@ public static class WorldFactory
         }
     }
 
-    /// <summary>Pared invisible (límites del nivel) o de piedra (puerta de la guarida).</summary>
-    public static GameObject CreateWall(Transform parent, string name, float centerX, float width, float yMin, float yMax, bool visible)
+    /// <summary>Pared invisible para los límites del nivel.</summary>
+    public static GameObject CreateWall(Transform parent, string name, float centerX, float width, float yMin, float yMax)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent);
         go.transform.position = new Vector3(centerX, (yMin + yMax) / 2f, 0f);
         var col = go.AddComponent<BoxCollider2D>();
         col.size = new Vector2(width, yMax - yMin);
-        if (visible)
-        {
-            var sr = AddVisual(go.transform, SpriteLibrary.Terrain(2, TileKind.DirtLeft, 0), OrderGround + 3, Vector2.zero, "Piedra");
-            sr.drawMode = SpriteDrawMode.Tiled;
-            sr.size = new Vector2(width, yMax - yMin);
-            // cristales encima para que se note que es una barrera
-            for (float y = -yMin; y < yMax - yMin - 1f; y += 1.3f)
-                AddVisual(go.transform, SpriteLibrary.Crystal, OrderGround + 4, new Vector2(0f, yMin - (yMin + yMax) / 2f + y), "Cristal");
-        }
         return go;
+    }
+
+    /// <summary>Puerta de la guarida: cristales del Sapo que brotan del suelo.</summary>
+    public static CrystalBarrier CreateCrystalBarrier(Transform parent, Vector2 position)
+    {
+        var go = new GameObject("BarreraDeCristales");
+        go.transform.SetParent(parent);
+        go.transform.position = position;
+        var barrier = go.AddComponent<CrystalBarrier>();
+        barrier.Build();
+        return barrier;
     }
 
     public static SpriteRenderer AddVisual(Transform parent, Sprite sprite, int order, Vector2 localPos = default, string name = "Visual")
@@ -240,7 +242,7 @@ public static class WorldFactory
         return tree;
     }
 
-    public static BossArena CreateArena(Transform parent, ToadBoss boss, MotherTree tree, GameObject gate, float triggerX, float cameraLockX, string zoneName)
+    public static BossArena CreateArena(Transform parent, ToadBoss boss, MotherTree tree, CrystalBarrier gate, float triggerX, float cameraLockX, string zoneName)
     {
         var go = new GameObject("GuaridaDelSapo");
         go.transform.SetParent(parent);
