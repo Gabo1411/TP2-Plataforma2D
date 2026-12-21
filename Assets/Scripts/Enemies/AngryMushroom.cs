@@ -4,18 +4,18 @@ using UnityEngine;
 public class AngryMushroom : EnemyBase
 {
     private Sprite[] frames;
-    private float pointA, pointB, speed = 1.8f, animTimer;
+    private float pointA, pointB, speed = 1.5f, animTimer;
     private int dir = 1;
 
-    protected override Color DeathColor => new Color(0.95f, 0.3f, 0.3f);
+    protected override Color DeathColor => new Color(0.95f, 0.35f, 0.35f);
 
-    public void Init(Sprite[] spriteFrames, float leftPoint, float rightPoint, float walkSpeed = 1.8f)
+    public void Init(Sprite[] spriteFrames, float leftPoint, float rightPoint, float walkSpeed = 1.5f)
     {
         frames = spriteFrames;
         pointA = leftPoint;
         pointB = rightPoint;
         speed = walkSpeed;
-        dir = Random.value < 0.5f ? -1 : 1;
+        dir = -1;
     }
 
     protected override void Behave(float dt)
@@ -27,7 +27,10 @@ public class AngryMushroom : EnemyBase
         transform.position = pos;
 
         FaceDirection(dir);
-        animTimer += dt * 5f;
+        animTimer += dt * 7f;
         Renderer.sprite = frames[(int)animTimer % frames.Length];
     }
+
+    protected override void LeaveRemains() =>
+        FX.Remains(SpriteLibrary.MushroomSquashed, transform.position, Renderer.flipX, false);
 }

@@ -22,8 +22,8 @@ public class MotherTree : MonoBehaviour, IInteractable
         unlocked = true;
         sr.sprite = aliveSprite;
         SoundFx.Play(SoundId.Gate);
-        FX.Burst(transform.position + Vector3.up * 4f, new Color(0.7f, 1f, 0.6f), 30, 7f, 0.9f);
-        FX.Popup(transform.position + Vector3.up * 6.8f, "¡El Árbol Madre revive!", new Color(0.7f, 1f, 0.7f));
+        FX.Burst(transform.position + Vector3.up * 4f, new Color(0.8f, 1f, 0.6f), 40, 8f, 0.9f);
+        FX.Popup(transform.position + Vector3.up * 5.6f, "¡EL ÁRBOL MADRE REVIVE!", new Color(0.7f, 1f, 0.7f));
     }
 
     public void Interact(Player player)
@@ -34,7 +34,7 @@ public class MotherTree : MonoBehaviour, IInteractable
             {
                 messageCooldown = 2f;
                 SoundFx.Play(SoundId.Locked);
-                FX.Popup(transform.position + Vector3.up * 5f, "Derrota al Sapo primero", new Color(1f, 0.7f, 0.5f));
+                FX.Popup(transform.position + Vector3.up * 4.4f, "DERROTA AL SAPO PRIMERO", new Color(1f, 0.7f, 0.5f));
             }
             return;
         }
@@ -45,8 +45,8 @@ public class MotherTree : MonoBehaviour, IInteractable
     {
         messageCooldown -= Time.deltaTime;
         if (unlocked && Random.value < 0.08f)
-            FX.Burst(transform.position + new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(2f, 5f), 0f),
-                new Color(1f, 0.95f, 0.5f), 1, 0.6f, 0.9f, 0.12f);
+            FX.Burst(transform.position + new Vector3(Random.Range(-2.8f, 2.8f), Random.Range(1.5f, 6.5f), 0f),
+                new Color(1f, 0.95f, 0.5f), 1, 0.6f, 0.9f, 0.09f);
     }
 }
 

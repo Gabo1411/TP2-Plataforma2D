@@ -22,14 +22,25 @@ public interface IDamageable
     void Heal(int amount);
 }
 
-/// <summary>Todo objeto que se pueda juntar (usa triggers): gotas de rocío y power-ups.</summary>
+/// <summary>Todo objeto que se pueda juntar (usa triggers): gotas de rocío, fresas y bayas.</summary>
 public interface ICollectible
 {
     void Collect(Player collector);
 }
 
-/// <summary>Objetos con los que el jugador interactúa al tocarlos: Árbol Madre y disparadores de zona.</summary>
+/// <summary>
+/// Objetos que reaccionan cuando el jugador los toca: Árbol Madre, carteles, setas saltarinas,
+/// espinas, agua y disparadores de zona.
+/// </summary>
 public interface IInteractable
 {
     void Interact(Player player);
+}
+
+/// <summary>De dónde salen las órdenes del jugador (teclado; podría ser un mando o una demo automática).</summary>
+public interface IInputSource
+{
+    float Horizontal { get; }
+    bool JumpPressed { get; }
+    bool JumpHeld { get; }
 }

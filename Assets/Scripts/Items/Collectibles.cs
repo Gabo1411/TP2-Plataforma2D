@@ -7,28 +7,34 @@ using UnityEngine;
 /// </summary>
 public abstract class Collectible : MonoBehaviour, ICollectible
 {
-    private Transform visual;
+    private SpriteRenderer visual;
+    private Sprite[] frames;
     private float phase;
     private bool collected;
 
     protected virtual Color BurstColor => Color.white;
     protected virtual SoundId Sfx => SoundId.Drop;
 
-    public void SetVisual(Transform v)
+    /// <summary>Permite rechazar la recogida (por ejemplo, curarse con la vida completa).</summary>
+    protected virtual bool CanCollect(Player collector) => true;
+
+    public void SetVisual(SpriteRenderer renderer, Sprite[] animation = null)
     {
-        visual = v;
-        phase = Random.value * 6.28f;
+        visual = renderer;
+        frames = animation;
+        phase = transform.position.x * 0.7f;
     }
 
     public void Collect(Player collector)
     {
-        if (collected) return;
+        if (collected || !CanCollect(collector)) return;
         collected = true;
 
         OnCollected(collector);
 
         SoundFx.Play(Sfx);
-        FX.Burst(transform.position, BurstColor, 8, 4f, 0.4f, 0.14f);
+        FX.Ring(transform.position, BurstColor);
+        FX.Burst(transform.position, BurstColor, 6, 3.5f, 0.4f, 0.1f);
         Destroy(gameObject);
     }
 
@@ -36,15 +42,17 @@ public abstract class Collectible : MonoBehaviour, ICollectible
 
     private void Update()
     {
-        if (visual != null)
-            visual.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 3f + phase) * 0.09f, 0f);
+        if (visual == null) return;
+        visual.transform.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 3f + phase) * 0.09f, 0f);
+        if (frames != null)
+            visual.sprite = frames[(int)Mathf.Repeat(Time.time * 6f + phase * 2f, frames.Length)];
     }
 }
 
 /// <summary>Gota de Rocío: suma 1 punto al marcador.</summary>
 public class DewDrop : Collectible
 {
-    protected override Color BurstColor => new Color(0.55f, 0.85f, 1f);
+    protected override Color BurstColor => new Color(0.6f, 0.9f, 1f);
 
     protected override void OnCollected(Player collector)
     {
@@ -52,7 +60,7 @@ public class DewDrop : Collectible
     }
 }
 
-/// <summary>CLASE ABSTRACTA de los power-ups: coleccionables con efecto temporal.</summary>
+/// <summary>CLASE ABSTRACTA de los objetos con efecto: muestran un cartel con su nombre.</summary>
 public abstract class PowerUp : Collectible
 {
     protected abstract string PowerName { get; }
@@ -70,7 +78,17 @@ public abstract class PowerUp : Collectible
 /// <summary>Fresa Mágica: aumenta el poder de salto durante 5 segundos (el slime se pone rojo).</summary>
 public class MagicStrawberry : PowerUp
 {
-    protected override string PowerName => "¡SUPER SALTO!";
-    protected override Color BurstColor => new Color(1f, 0.4f, 0.45f);
+    protected override string PowerName => "¡SÚPER SALTO!";
+    protected override Color BurstColor => new Color(1f, 0.5f, 0.55f);
     protected override void Apply(Player player) => player.GrantSuperJump(Player.SuperJumpDuration);
+}
+
+/// <summary>Baya curativa: recupera un corazón (se queda en su sitio si la vida está completa).</summary>
+public class LifeBerry : PowerUp
+{
+    protected override string PowerName => "+1 CORAZÓN";
+    protected override Color BurstColor => new Color(1f, 0.6f, 0.8f);
+    protected override SoundId Sfx => SoundId.Heal;
+    protected override bool CanCollect(Player collector) => collector.CurrentHealth < collector.MaxHealth;
+    protected override void Apply(Player player) => player.Heal(1);
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 public enum SoundId
 {
-    Jump, Drop, Hurt, Stomp, EnemyHit, EnemyDie, BossHit, BossRoar, Slam, Power, Win, Lose, Gate, Locked
+    Jump, Drop, Hurt, Stomp, EnemyHit, EnemyDie, BossHit, BossRoar, Slam, Power, Win, Lose, Gate, Locked, Bounce, Splash, Heal, Select
 }
 
 /// <summary>Efectos de sonido sintetizados por código (ondas cuadradas, triangulares, ruido...).</summary>
@@ -51,6 +51,10 @@ public static class SoundFx
         clips[SoundId.Win] = Make("win", Wave.Square, 0.2f, (523, 523, 0.12f), (659, 659, 0.12f), (784, 784, 0.12f), (1047, 1047, 0.5f));
         clips[SoundId.Lose] = Make("lose", Wave.Triangle, 0.45f, (392, 392, 0.2f), (330, 330, 0.2f), (262, 262, 0.2f), (196, 98, 0.6f));
         clips[SoundId.Gate] = Make("gate", Wave.Noise, 0.4f, (150, 150, 0.5f));
+        clips[SoundId.Bounce] = Make("bounce", Wave.Triangle, 0.5f, (180, 720, 0.22f));
+        clips[SoundId.Splash] = Make("splash", Wave.Noise, 0.35f, (400, 400, 0.22f));
+        clips[SoundId.Heal] = Make("heal", Wave.Triangle, 0.45f, (523, 523, 0.08f), (784, 784, 0.08f), (1047, 1047, 0.18f));
+        clips[SoundId.Select] = Make("select", Wave.Square, 0.12f, (660, 880, 0.06f));
         clips[SoundId.Locked] = Make("locked", Wave.Square, 0.18f, (200, 200, 0.08f), (150, 150, 0.14f));
     }
 

@@ -6,15 +6,25 @@ public class CameraFollow : MonoBehaviour
     public static CameraFollow Instance { get; private set; }
 
     public Transform target;
-    public float minX = 0f, maxX = 1000f, minY = 3f, maxY = 8f;
+    /// <summary>Altura habitual de la cámara con el Slime en el piso.</summary>
+    public const float GroundViewY = 3f;
+
+    public float minX = 0f, maxX = 1000f, minY = 1.4f, maxY = 11f;
 
     private float? lockedX;
+    private float floorY;       // altura del último suelo pisado
     private float shakeTime, shakeDuration, shakeMagnitude;
+    private Vector3 smooth;
 
-    private void Awake() => Instance = this;
+    private void Awake()
+    {
+        Instance = this;
+        smooth = transform.position;
+    }
+
     private void OnDestroy() { if (Instance == this) Instance = null; }
 
-    public void LockX(float x) => lockedX = x;
+    public void LockX(float x) => lockedX = x;   // en la guarida la cámara queda fija
     public void Unlock() => lockedX = null;
 
     public void Shake(float magnitude, float duration)
@@ -26,24 +36,33 @@ public class CameraFollow : MonoBehaviour
 
     public void Snap()
     {
-        if (target != null) transform.position = Desired();
+        if (target == null) return;
+        floorY = target.position.y;
+        smooth = Desired();
+        transform.position = smooth;
     }
 
     private Vector3 Desired()
     {
         var rb = target.GetComponent<Rigidbody2D>();
-        float look = rb != null ? Mathf.Clamp(rb.velocity.x * 0.25f, -2f, 2f) : 0f;
+        float look = rb != null ? Mathf.Clamp(rb.velocity.x * 0.3f, -2f, 2f) : 0f;
         float x = lockedX ?? Mathf.Clamp(target.position.x + look, minX, maxX);
-        float y = Mathf.Clamp(target.position.y + 1.6f, minY, maxY);
+        // La altura sigue al suelo, no a cada salto: solo se mueve si el Slime se escapa de la vista.
+        var player = Player.Instance;
+        if (player != null && player.IsGrounded) floorY = target.position.y;
+        float height = lockedX.HasValue ? 0f : floorY;
+        float y = Mathf.Clamp(height + GroundViewY, target.position.y - 1.6f, target.position.y + GroundViewY + 1f);
+        y = Mathf.Clamp(y, minY, maxY);
         return new Vector3(x, y, -10f);
     }
 
     private void LateUpdate()
     {
-        if (target == null) return;
+        if (target == null || Time.deltaTime <= 0f) return;
 
         float k = 1f - Mathf.Exp(-6f * Time.deltaTime);
-        Vector3 pos = Vector3.Lerp(transform.position, Desired(), k);
+        smooth = Vector3.Lerp(smooth, Desired(), k);
+        Vector3 pos = smooth;
 
         if (shakeTime > 0f)
         {

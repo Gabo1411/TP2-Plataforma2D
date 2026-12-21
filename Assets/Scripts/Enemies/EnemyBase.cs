@@ -29,12 +29,15 @@ public abstract class EnemyBase : Entity
 
     protected virtual void Update()
     {
-        if (!IsAlive || !GameManager.IsPlaying) return;
+        if (!IsAlive || !GameManager.WorldActive || Time.deltaTime <= 0f) return;
         Behave(Time.deltaTime);
     }
 
     /// <summary>Comportamiento de movimiento propio de cada enemigo.</summary>
     protected abstract void Behave(float dt);
+
+    /// <summary>Qué queda en pantalla al derrotarlo (cada enemigo puede cambiarlo).</summary>
+    protected virtual void LeaveRemains() { }
 
     protected void FaceDirection(float dir)
     {
@@ -45,7 +48,8 @@ public abstract class EnemyBase : Entity
 
     protected override void OnDeath()
     {
-        FX.Burst(transform.position + Vector3.up * 0.4f, DeathColor, 16, 6f);
+        LeaveRemains();
+        FX.Burst(transform.position + Vector3.up * 0.3f, DeathColor, 16, 6f);
         SoundFx.Play(SoundId.EnemyDie);
         Destroy(gameObject);
     }

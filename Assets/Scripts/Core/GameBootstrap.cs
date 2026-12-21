@@ -7,11 +7,13 @@ using UnityEngine;
 [DefaultExecutionOrder(-1000)]
 public class GameBootstrap : MonoBehaviour
 {
+    /// <summary>Con este tamaño se ven 360 pixeles de arte de alto: a 720p o 1080p quedan nítidos.</summary>
+    public const float CameraSize = 5.625f;
+
     private void Awake()
     {
         Application.targetFrameRate = 60;
         Physics2D.queriesHitTriggers = false;
-        Time.timeScale = 1f;
 
         var cam = Camera.main;
         if (cam == null)
@@ -21,14 +23,15 @@ public class GameBootstrap : MonoBehaviour
             camGo.AddComponent<AudioListener>();
         }
         cam.orthographic = true;
-        cam.orthographicSize = 6f;
+        cam.orthographicSize = CameraSize;
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0.55f, 0.78f, 0.96f);
-        cam.transform.position = new Vector3(2f, 3f, -10f);
+        cam.backgroundColor = new Color(0.08f, 0.09f, 0.18f);
+        cam.transform.position = new Vector3(0f, CameraFollow.GroundViewY, -10f);
 
         new GameObject("GameManager").AddComponent<GameManager>();
 
         var player = LevelBuilder.Build(cam);
-        Hud.Create(player);
+        var hud = Hud.Create(player);
+        Screens.Create(hud);
     }
 }

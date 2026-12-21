@@ -14,16 +14,17 @@ public class ToadBoss : EnemyBase
     private Transform shadow;
     private State state = State.Dormant;
     private float minX, maxX, floorY;
-    private float timer, velocityY, hurtCooldown, squash, aimX, animTimer;
+    private float timer, velocityY, hurtCooldown, hurtPose, squash, aimX, animTimer;
 
     private const float Gravity = 45f;
     private const float JumpSpeed = 33f;
-    private const float FallGravityFactor = 1.3f;
+    private const float FallGravityFactor = 1.2f;
+    private const float CrouchTime = 0.8f;
 
     public override bool Stompable => state != State.Dormant;
     protected override bool IsInvulnerable => state == State.Dormant || state == State.Dying || hurtCooldown > 0f;
     protected override Color DeathColor => new Color(0.6f, 0.4f, 0.9f);
-    protected override Color BaseColor => hurtCooldown > 0.5f && Mathf.Repeat(Time.time * 12f, 1f) < 0.5f
+    protected override Color BaseColor => hurtCooldown > 0.6f && Mathf.Repeat(Time.time * 12f, 1f) < 0.5f
         ? new Color(1f, 1f, 1f, 0.45f) : Color.white;
 
     public void Init(Sprite[] spriteFrames, float leftLimit, float rightLimit, Transform shadowTransform)
@@ -48,6 +49,7 @@ public class ToadBoss : EnemyBase
     protected override void Update()
     {
         hurtCooldown -= Time.deltaTime;
+        hurtPose -= Time.deltaTime;
         base.Update();
     }
 
@@ -62,30 +64,30 @@ public class ToadBoss : EnemyBase
             case State.Idle:
                 timer -= dt;
                 squash = Mathf.MoveTowards(squash, 0f, 0.8f * dt);
-                if (timer <= 0f) { state = State.Crouch; timer = 0.6f; }
+                if (timer <= 0f) { state = State.Crouch; timer = CrouchTime; }
                 break;
 
             case State.Crouch:
                 timer -= dt;
                 aimX = player != null ? Mathf.Clamp(player.transform.position.x, minX, maxX) : transform.position.x;
-                squash = -0.3f * (1f - Mathf.Clamp01(timer / 0.6f));
+                squash = -0.08f * (1f - Mathf.Clamp01(timer / CrouchTime));
                 ShowShadow(aimX, 0f);
                 if (timer <= 0f)
                 {
                     velocityY = JumpSpeed;
                     state = State.Rising;
-                    squash = 0.35f;
+                    squash = 0.1f;
                     SoundFx.Play(SoundId.Jump, 0.9f);
                 }
                 break;
 
             case State.Rising:
-                Move(dt, Gravity, 9f);
+                Move(dt, Gravity, 8f);
                 if (velocityY <= 0f) state = State.Falling;
                 break;
 
             case State.Falling:
-                Move(dt, Gravity * FallGravityFactor, 6f);
+                Move(dt, Gravity * FallGravityFactor, 4f);
                 break;
         }
         Animate(dt);
@@ -115,36 +117,46 @@ public class ToadBoss : EnemyBase
     {
         if (shadow == null) return;
         shadow.gameObject.SetActive(true);
-        float s = Mathf.Lerp(3.2f, 1.2f, Mathf.Clamp01(height / 11f));
+        float s = Mathf.Lerp(2.8f, 1.1f, Mathf.Clamp01(height / 11f));
         shadow.position = new Vector3(x, floorY + 0.06f, 0f);
         shadow.localScale = new Vector3(s, s, 1f);
     }
 
     private void Land(Vector3 pos)
     {
-        squash = -0.3f;
+        squash = -0.2f;
         SoundFx.Play(SoundId.Slam);
+        FX.Ring(pos + Vector3.left * 1.2f, new Color(0.9f, 0.85f, 0.75f));
+        FX.Ring(pos + Vector3.right * 1.2f, new Color(0.9f, 0.85f, 0.75f));
         FX.Dust(pos, 14);
         if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.4f, 0.45f);
         if (shadow != null) shadow.gameObject.SetActive(false);
 
         state = State.Idle;
         int lost = MaxHealth - CurrentHealth;                // se vuelve más rápido al recibir golpes
-        timer = Mathf.Max(0.7f, 1.7f - 0.4f * lost);
+        timer = Mathf.Max(1f, 2f - 0.4f * lost);
     }
 
     private void Animate(float dt)
     {
-        animTimer += dt * 2.5f;
+        animTimer += dt * 2.2f;
         if (Renderer == null) return;
-        Renderer.sprite = frames[(int)animTimer % frames.Length];
+        int frame;
+        if (hurtPose > 0f) frame = SpriteLibrary.ToadHurt;
+        else if (state == State.Crouch) frame = SpriteLibrary.ToadCrouch;
+        else if (state == State.Rising) frame = SpriteLibrary.ToadRise;
+        else if (state == State.Falling) frame = SpriteLibrary.ToadFall;
+        else frame = SpriteLibrary.ToadIdle + (int)animTimer % 2;
+        Renderer.sprite = frames[frame];
         VisualRoot.localScale = new Vector3(1f - squash * 0.6f, 1f + squash, 1f);
     }
 
     // ------------------------------------------------------------------
     protected override void OnDamaged(int amount, Vector2 hitSource)
     {
-        hurtCooldown = 1.0f;
+        hurtCooldown = 1.2f;
+        hurtPose = 0.5f;
+        Renderer.sprite = frames[SpriteLibrary.ToadHurt];
         SoundFx.Play(SoundId.BossHit);
         FX.Burst(transform.position + Vector3.up * 1.2f, new Color(0.7f, 0.5f, 0.95f), 14, 6f);
         if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.25f, 0.25f);
@@ -162,6 +174,7 @@ public class ToadBoss : EnemyBase
     private IEnumerator DeathSequence()
     {
         SoundFx.Play(SoundId.BossRoar);
+        Renderer.sprite = frames[SpriteLibrary.ToadHurt];
         float t = 0f;
         while (t < 1.4f)
         {
